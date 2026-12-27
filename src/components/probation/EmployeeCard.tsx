@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { PERIODS, decisionDeadline, dueDate, formatDate, periodStatus } from "@/lib/dates";
+import { dict } from "@/lib/dict";
+import { downloadCalendar } from "@/lib/ics";
+import { removeEmployee } from "@/lib/store";
+import type { Employee, Lang, PeriodNo } from "@/lib/types";
+import { EvaluationForm } from "./EvaluationForm";
+import { PeriodStep } from "./PeriodStep";
+
+export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: Employee; today: string }) {
+  const t = dict[lang].probation;
+  const [open, setOpen] = useState<PeriodNo | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const facts = [
+    { label: t.civilId, value: <bdi dir="ltr">{employee.civilId}</bdi> },
+    { label: t.started, value: formatDate(employee.startDate, lang) },
+    { label: t.deadline, value: formatDate(decisionDeadline(employee.startDate), lang) },
+  ];
+
+  return (
+    <Card>
+      <h3 className="text-xl font-bold break-words"><bdi>{employee.name[lang]}</bdi></h3>
+      <p className="break-words text-muted"><bdi>{employee.department[lang]}</bdi></p>
+      <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+        {facts.map((fact) => (
+          <div key={fact.label}>
+            <dt className="text-sm text-muted">{fact.label}</dt>
+            <dd className="font-medium">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <ol className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4">
+        {PERIODS.map((period) => (
+          <PeriodStep
+            key={period}
+            lang={lang}
+            period={period}
+            status={periodStatus(employee, period, today)}
+            due={dueDate(employee.startDate, period)}
+            open={open === period}
+            onOpen={() => setOpen(open === period ? null : period)}
+          />
+        ))}
+      </ol>
+      {open && <EvaluationForm key={open} lang={lang} employee={employee} period={open} today={today} onClose={() => setOpen(null)} />}
+      <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
+        <Button look="outline" onClick={() => downloadCalendar(employee, lang)}>{t.calendar}</Button>
+        {confirming ? (
+          <>
+            <Button look="danger" onClick={() => removeEmployee(employee.id)}>{t.confirmRemove}</Button>
+            <Button look="quiet" onClick={() => setConfirming(false)}>{t.cancel}</Button>
+          </>
+        ) : (
+          <Button look="quiet" onClick={() => setConfirming(true)}>{t.remove}</Button>
+        )}
+      </div>
+    </Card>
+  );
+}

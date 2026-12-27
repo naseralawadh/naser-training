@@ -1,0 +1,27 @@
+# رفيق الموظف | Employee Companion
+
+A training website in Arabic and English, built with Next.js.
+
+| Page | Path |
+| --- | --- |
+| Home | `/ar`, `/en` |
+| Probation reviews and desktop alerts | `/ar/probation` |
+| Civil service law advisor | `/ar/advisor` |
+| New employee assistant | `/ar/onboarding` |
+
+## Run it
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000.
+
+## Where the legal data comes from
+
+- `src/data/articles.json`: the Civil Service Law and Regulation, with amendments up to March 2023. Extracted from the Legal and Judicial Encyclopedia of Supervisory Posts (scpd.gov.kw). Each article has its PDF page number.
+- `src/data/decisions.json`: numbers, years and titles of Council decisions and Commission circulars. Copied from the legislation search on portal.csc.gov.kw on 27 December 2026. The newest entry there was from 2024.
+- `src/data/guide.ts`: short, unofficial summaries. Each one names the articles it is based on.
+
+Do not add legal text without an official source. Employee data is made up and stays in the browser.
