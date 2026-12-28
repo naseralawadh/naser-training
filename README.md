@@ -18,10 +18,16 @@ npm run dev
 
 Then open http://localhost:3000.
 
+## Google Books key
+
+The books section needs a free Google Books API key. Copy `.env.example` to `.env.local`, add the key, and restart the site. Never commit the key.
+
 ## Where the legal data comes from
 
 - `src/data/articles.json`: the Civil Service Law and Regulation, with amendments up to March 2023. Extracted from the Legal and Judicial Encyclopedia of Supervisory Posts (scpd.gov.kw). Each article has its PDF page number.
 - `src/data/decisions.json`: numbers, years and titles of Council decisions and Commission circulars. Copied from the legislation search on portal.csc.gov.kw on 27 December 2026. The newest entry there was from 2024.
 - `src/data/guide.ts`: short, unofficial summaries. Each one names the articles it is based on.
+
+Hijri dates and prayer times come from api.aladhan.com. The site sends only the start date, never employee details.
 
 Do not add legal text without an official source. Employee data is made up and stays in the browser.

@@ -45,6 +45,10 @@ export function periodStatus(employee: Employee, period: PeriodNo, today: string
 export const duePeriods = (employee: Employee, today: string) =>
   PERIODS.filter((p) => periodStatus(employee, p, today) === "due");
 
+export function formatWeekday(iso: string, lang: Lang) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { weekday: "long", timeZone: "UTC" }).format(parse(iso));
+}
+
 export function formatDate(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn-ca-gregory" : "en-GB", {
     day: "numeric",

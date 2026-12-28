@@ -10,6 +10,7 @@ import { removeEmployee } from "@/lib/store";
 import type { Employee, Lang, PeriodNo } from "@/lib/types";
 import { EvaluationForm } from "./EvaluationForm";
 import { PeriodStep } from "./PeriodStep";
+import { StartDayInfo } from "./StartDayInfo";
 
 export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: Employee; today: string }) {
   const t = dict[lang].probation;
@@ -33,6 +34,9 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
           </div>
         ))}
       </dl>
+      <div className="mt-3">
+        <StartDayInfo lang={lang} date={employee.startDate} />
+      </div>
       <ol className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4">
         {PERIODS.map((period) => (
           <PeriodStep
