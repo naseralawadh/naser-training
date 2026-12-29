@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { search } from "@/lib/search";
 import type { SearchFilter } from "@/lib/types";
 
-const FILTERS: SearchFilter[] = ["all", "articles", "decisions", "circulars", "amendments"];
+const FILTERS: SearchFilter[] = ["all", "articles", "decisions", "circulars", "amendments", "documents"];
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;

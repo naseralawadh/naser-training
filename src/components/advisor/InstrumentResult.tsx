@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/ui/SourceLink";
 import { dict } from "@/lib/dict";
 import type { Instrument, Lang } from "@/lib/types";
 
@@ -20,6 +21,7 @@ export function InstrumentResult({ lang, instrument, onArticle }: Props) {
             {doc === "law" ? short.lawShort : short.regShort} <bdi>{no}</bdi>
           </button>
         ))}
+        {instrument.href && <SourceLink href={instrument.href}>{t.readText}</SourceLink>}
       </div>
     </li>
   );

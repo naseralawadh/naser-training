@@ -10,6 +10,7 @@ const pages = [
   { key: "probation", path: "/probation" },
   { key: "advisor", path: "/advisor" },
   { key: "onboarding", path: "/onboarding" },
+  { key: "sources", path: "/sources" },
 ] as const;
 
 export function NavLinks({ lang }: { lang: Lang }) {

@@ -10,6 +10,7 @@ import { dict } from "@/lib/dict";
 import type { Lang, SearchFilter, SearchResponse } from "@/lib/types";
 import { ArticleResult } from "./ArticleResult";
 import { DecisionResult } from "./DecisionResult";
+import { DocumentResult } from "./DocumentResult";
 import { InstrumentResult } from "./InstrumentResult";
 import { ResultSection } from "./ResultSection";
 import { SearchForm } from "./SearchForm";
@@ -23,7 +24,7 @@ export function AdvisorScreen({ lang }: { lang: Lang }) {
   const [query, setQuery] = useState(start);
   const [filter, setFilter] = useState<SearchFilter>("all");
   const [result, setResult] = useState<State | null>(null);
-  const active = Boolean(query.trim()) || filter === "amendments";
+  const active = Boolean(query.trim()) || filter === "amendments" || filter === "documents";
   const key = `${filter}|${query}`;
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function AdvisorScreen({ lang }: { lang: Lang }) {
 
   const ready = active && result?.key === key ? result : null;
   const data = ready?.data;
-  const nothing = data && !data.articles.length && !data.decisions.length && !data.instruments.length;
+  const nothing = data && !data.articles.length && !data.decisions.length && !data.instruments.length && !data.documents.length;
 
   return (
     <div className="grid gap-8">
@@ -80,6 +81,14 @@ export function AdvisorScreen({ lang }: { lang: Lang }) {
             <div className="grid gap-4">
               {data.articles.map((article) => <ArticleResult key={article.doc + article.no} lang={lang} article={article} />)}
             </div>
+          </ResultSection>
+          <ResultSection lang={lang} title={t.documentsTitle} shown={data.documents.length} total={data.totals.documents}>
+            <p className="mb-3">{t.documentsHint}</p>
+            <Card className="py-0! sm:py-0!">
+              <ul className="divide-y divide-line">
+                {data.documents.map((d) => <DocumentResult key={d.id} lang={lang} document={d} />)}
+              </ul>
+            </Card>
           </ResultSection>
           <ResultSection lang={lang} title={t.decisionsTitle} shown={data.decisions.length} total={data.totals.decisions}>
             <p className="mb-3">

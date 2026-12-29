@@ -41,14 +41,29 @@ export interface Instrument {
   n: string;
   y: number;
   articles: { doc: Article["doc"]; no: string }[];
+  href?: string;
 }
 
-export type SearchFilter = "all" | "articles" | "decisions" | "circulars" | "amendments";
+/** A document on a government site, or an entry in the public index of the official gazette. */
+export interface OfficialDoc {
+  id: string;
+  kind: "D" | "C" | "M" | "L" | "R"; // Council decision, Commission circular, Cabinet decision, law book, one agency's own rules
+  title: string;
+  host: "kpa" | "pifss" | "pafn" | "pahw" | "gazette";
+  href: string;
+  n?: string;
+  y?: number;
+  pages?: number;
+  gazette?: { issue: string; page: number; date: string };
+}
+
+export type SearchFilter = "all" | "articles" | "decisions" | "circulars" | "amendments" | "documents";
 
 export interface SearchResponse {
   articles: Article[];
   decisions: Decision[];
   instruments: Instrument[];
-  totals: { articles: number; decisions: number; instruments: number };
+  documents: OfficialDoc[];
+  totals: { articles: number; decisions: number; instruments: number; documents: number };
   partial: boolean;
 }

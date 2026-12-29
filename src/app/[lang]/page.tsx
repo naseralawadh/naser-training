@@ -26,7 +26,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         <LiveSummary lang={lang} />
         <h2 className="sr-only">{t.home.screens}</h2>
         <ul className="mt-6 border-t border-line">
-          {(["probation", "advisor", "onboarding"] as const).map((key) => (
+          {(["probation", "advisor", "onboarding", "sources"] as const).map((key) => (
             <ModuleRow key={key} href={`/${lang}/${key}`} title={t.nav[key]} text={t.home[key]} action={t.home.open} />
           ))}
         </ul>

@@ -1,10 +1,13 @@
 import "server-only";
 import articlesJson from "@/data/articles.json";
 import decisionsJson from "@/data/decisions.json";
-import type { Article, Decision, Instrument, SearchFilter, SearchResponse } from "./types";
+import documentsJson from "@/data/documents.json";
+import { updateFor, updates } from "@/data/updates";
+import type { Article, Decision, Instrument, OfficialDoc, SearchFilter, SearchResponse } from "./types";
 
 const articles = articlesJson as Article[];
 const decisions = decisionsJson as Decision[];
+const documents = documentsJson as OfficialDoc[];
 
 export function normalize(value: string) {
   return value
@@ -42,7 +45,7 @@ const GLOSSARY: Record<string, string> = {
   penalties: "عقوب", dismissal: "فصل", termination: "انتهاء", allowance: "بدل", allowances: "بدل",
   bonus: "مكاف", retirement: "تقاعد", training: "تدريب", appointment: "تعيين", hiring: "تعيين",
   attendance: "دوام", hours: "ساعات", holiday: "عطل", holidays: "عطل", grievance: "تظلم",
-  scholarship: "بعث", contract: "عقد", investigation: "تحقيق", duties: "يجب", supervisory: "اشرافي",
+  scholarship: "بعث", insurance: "تامين", security: "تامين", social: "اجتماعي", pension: "معاش", bereavement: "وفاه", gazette: "الكويت اليوم", contract: "عقد", investigation: "تحقيق", duties: "يجب", supervisory: "اشرافي",
 };
 const SYNONYMS: Record<string, string> = { راتب: "مرتب", رواتب: "مرتب", معاش: "مرتب", امومه: "وضع", بصمه: "بصم", اترقي: "ترقي", ترقيتي: "ترقي" };
 
@@ -66,8 +69,9 @@ function terms(query: string) {
 const articleIndex = articles.map((item) => ({
   item,
   head: normalize(`${item.section} ${item.note}`),
-  body: normalize(item.text.join(" ")),
+  body: normalize(`${item.text.join(" ")} ${updateFor(item.doc, item.no)?.text.ar ?? ""}`),
 }));
+const documentIndex = documents.map((item) => ({ item, body: normalize(`${item.title} ${item.gazette ? "الكويت اليوم الجريدة الرسمية" : ""}`) }));
 const decisionIndex = decisions.map((item) => ({ item, body: normalize(item.title) }));
 
 /** Laws and decrees named in the official amendment notes, with the articles they changed. */
@@ -81,6 +85,9 @@ const instruments: Instrument[] = (() => {
       entry.articles.push({ doc, no });
       found.set(key, entry);
     }
+  }
+  for (const { doc, no, decree, href } of updates) {
+    if (decree) found.set(`${decree.kind}-${decree.n}-${decree.y}`, { ...decree, href, articles: [{ doc, no }] });
   }
   return [...found.values()].sort((a, b) => b.y - a.y);
 })();
@@ -126,33 +133,51 @@ export function search(query: string, filter: SearchFilter): SearchResponse {
           .filter((r) => r.score > 0 && (!words.length || r.score >= needed))
           .sort((x, y) => y.score - x.score || y.item.y - x.item.y || Number(y.item.t === "D") - Number(x.item.t === "D"))
           .map((r) => r.item);
-    return { a, d };
+
+    const f = articleNo
+      ? []
+      : documentIndex
+          .filter(({ item }) => (!year || item.y === Number(year)) && (!number || (item.n && firstNumber(item.n) === number)))
+          .map(({ item, body }) => ({ item, score: words.length ? hits(body) : wantsNumber ? 1 : 0 }))
+          .filter((r) => r.score > 0 && (!words.length || r.score >= needed))
+          .sort((x, y) => y.score - x.score || (y.item.y ?? 0) - (x.item.y ?? 0))
+          .map((r) => r.item);
+    return { a, d, f };
   };
 
   let result = run(words.length || 1);
   let partial = false;
-  if (!result.a.length && !result.d.length && words.length > 1) {
+  if (!result.a.length && !result.d.length && !result.f.length && words.length > 1) {
     result = run(1);
-    partial = result.a.length + result.d.length > 0;
+    partial = result.a.length + result.d.length + result.f.length > 0;
   }
 
-  let { a, d } = result;
+  let { a, d, f } = result;
   let i = wantsNumber
     ? instruments.filter((x) => (!year || x.y === Number(year)) && (!number || x.n === number))
     : filter === "amendments" && !words.length && !articleNo
       ? instruments
       : [];
 
-  if (filter === "articles") [d, i] = [[], []];
-  if (filter === "decisions") [a, d, i] = [[], d.filter((x) => x.t === "D"), []];
-  if (filter === "circulars") [a, d, i] = [[], d.filter((x) => x.t === "C"), []];
-  if (filter === "amendments") [a, d] = [a.filter((x) => x.note), d.filter((x) => AMENDS.test(normalize(x.title)))];
+  if (filter === "documents") {
+    [a, d, i] = [[], [], []];
+    if (!q) f = [...documents].sort((x, y) => (y.y ?? 0) - (x.y ?? 0));
+  }
+  if (filter === "articles") [d, i, f] = [[], [], []];
+  if (filter === "decisions") [a, d, i, f] = [[], d.filter((x) => x.t === "D"), [], f.filter((x) => x.kind === "D")];
+  if (filter === "circulars") [a, d, i, f] = [[], d.filter((x) => x.t === "C"), [], f.filter((x) => x.kind === "C")];
+  if (filter === "amendments") {
+    a = a.filter((x) => x.note || updateFor(x.doc, x.no));
+    d = d.filter((x) => AMENDS.test(normalize(x.title)));
+    f = f.filter((x) => AMENDS.test(normalize(x.title)));
+  }
 
   return {
     articles: a.slice(0, LIMIT),
     decisions: d.slice(0, LIMIT),
     instruments: i.slice(0, LIMIT),
-    totals: { articles: a.length, decisions: d.length, instruments: i.length },
+    documents: filter === "documents" ? f : f.slice(0, LIMIT),
+    totals: { articles: a.length, decisions: d.length, instruments: i.length, documents: f.length },
     partial,
   };
 }

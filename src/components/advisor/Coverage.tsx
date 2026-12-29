@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { SourceLink } from "@/components/ui/SourceLink";
-import { sources } from "@/data/sources";
+import { sourceList } from "@/data/sourceList";
 import { dict } from "@/lib/dict";
 import type { Lang } from "@/lib/types";
 
@@ -14,10 +15,11 @@ export function Coverage({ lang }: { lang: Lang }) {
       <div>
         <h2 className="mb-3 text-xl font-bold">{t.sourcesTitle}</h2>
         <ul className="space-y-2">
-          <li><SourceLink href={sources.legislationSearch}>{t.sourceSearch}</SourceLink></li>
-          <li><SourceLink href={sources.lawAndRegulation}>{t.sourceLaw}</SourceLink></li>
-          <li><SourceLink href={sources.encyclopedia}>{t.sourceBook}</SourceLink></li>
+          {sourceList.slice(0, 3).map((s) => <li key={s.id}><SourceLink href={s.href}>{s.name[lang]}</SourceLink></li>)}
         </ul>
+        <Link href={`/${lang}/sources`} className="mt-2 flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+          {t.allSources}
+        </Link>
       </div>
     </section>
   );
