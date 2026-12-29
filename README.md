@@ -31,6 +31,7 @@ The site uses only the project URL and the publishable key, in `src/lib/supabase
 - `src/data/guide.ts`: short, unofficial summaries. Each one names the articles it is based on.
 - `src/data/updates.ts`: changes after March 2023, from the state news agency (kuna.net.kw). "approved" means no published decree was found.
 - `src/data/documents.json`: links to documents on government sites, and entries from the public index of the official gazette (kuwaitalyawm.media.gov.kw). Gazette issues are for subscribers, so only the number, issue, page and date are stored.
+- `src/data/shortLeave.ts`: how often and how long employees may ask to leave work. From article 26 of Civil Service Council decision 41 of 2006 (scan on kpa.gov.kw).
 - `src/data/sourceList.ts`: what the Sources page shows. Update the `checked` date after each review.
 
 Prayer times come from api.aladhan.com. The site sends only the start date, never employee details.

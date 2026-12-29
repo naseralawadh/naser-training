@@ -65,6 +65,17 @@ export const sourceList: SourceEntry[] = [
     href: "https://kpa.gov.kw/ar/guide-manual/vacations/",
   },
   {
+    id: "kpa-hours",
+    name: { ar: "مؤسسة الموانئ الكويتية: قواعد الدوام الرسمي", en: "Kuwait Ports Authority: working hours rules" },
+    used: {
+      ar: "نسخة مصورة من قرار مجلس الخدمة المدنية رقم 41 لسنة 2006، ومنها جدول الاستئذان",
+      en: "A scan of Civil Service Council decision 41 of 2006, used for the short leave table",
+    },
+    covers: { ar: "النص الأصلي لسنة 2006. تعديلاته اللاحقة غير مشمولة.", en: "The original 2006 text, without later amendments" },
+    checked: "2026-12-29",
+    href: "https://kpa.gov.kw/ar/guide-manual/rules-and-controls/",
+  },
+  {
     id: "pifss",
     name: { ar: "التأمينات الاجتماعية: الدليل التشريعي", en: "Social Security: legislative guide" },
     used: { ar: "روابط كتب قانون التأمينات الاجتماعية وقراراته التنفيذية", en: "Links to the Social Security Law books and their executive decisions" },
