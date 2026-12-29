@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BookShelf } from "@/components/books/BookShelf";
 import { AssistantChat } from "@/components/onboarding/AssistantChat";
 import { FormLibrary } from "@/components/onboarding/FormLibrary";
 import { GuideTopic } from "@/components/onboarding/GuideTopic";
@@ -30,7 +29,6 @@ export default async function OnboardingPage({ params }: PageProps<"/[lang]/onbo
         </div>
       </div>
       <FormLibrary lang={lang} />
-      <BookShelf lang={lang} />
     </div>
   );
 }

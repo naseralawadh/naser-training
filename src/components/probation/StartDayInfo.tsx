@@ -6,7 +6,7 @@ import { useDay } from "@/lib/useDay";
 import type { Lang } from "@/lib/types";
 import { PrayerTimes } from "./PrayerTimes";
 
-/** Weekday, Hijri date and Kuwait prayer times for the day the employee starts. */
+/** Weekday and Kuwait prayer times for the day the employee starts. */
 export function StartDayInfo({ lang, date, open = false }: { lang: Lang; date: string; open?: boolean }) {
   const t = dict[lang].probation;
   const state = useDay(date);
@@ -18,10 +18,9 @@ export function StartDayInfo({ lang, date, open = false }: { lang: Lang; date: s
       {state.status === "ready" && (
         <>
           <p>
-            <span className="text-muted">{t.hijri}: </span>
+            <span className="text-muted">{t.weekday}: </span>
             <strong className="font-semibold">
-              {formatWeekday(date, lang)}{lang === "ar" ? "، " : ", "}
-              {state.day.hijri.day} {state.day.hijri.month[lang]} {state.day.hijri.year} {t.hijriEra}
+              {formatWeekday(date, lang)}
             </strong>
           </p>
           <details open={open}>

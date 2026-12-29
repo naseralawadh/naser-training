@@ -1,10 +1,7 @@
-import type { Text } from "./types";
-
 export const PRAYERS = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 export type Prayer = (typeof PRAYERS)[number];
 
 export interface DayInfo {
-  hijri: { day: number; year: number; month: Text };
   timings: { name: Prayer; time: string }[]; // 24-hour HH:MM, Kuwait time
 }
 

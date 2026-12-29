@@ -8,13 +8,12 @@ interface AladhanResponse {
   data: {
     timings: Record<string, string>;
     date: {
-      hijri: { day: string; year: string; month: { ar: string; en: string } };
       gregorian: { date: string };
     };
   };
 }
 
-/** Hijri date and prayer times in Kuwait. Only the date is sent, never employee details. */
+/** Prayer times in Kuwait. Only the date is sent, never employee details. */
 export async function getDay(iso: string): Promise<DayInfo> {
   "use cache";
   cacheLife("max");
@@ -26,9 +25,7 @@ export async function getDay(iso: string): Promise<DayInfo> {
   const { data } = (await response.json()) as AladhanResponse;
   // For a date it can't read, the API silently answers with today.
   if (data.date.gregorian.date !== date) throw new Error("Aladhan answered for another date");
-  const { day, year, month } = data.date.hijri;
   return {
-    hijri: { day: Number(day), year: Number(year), month: { ar: month.ar.replace(/[\u064b-\u0652]/g, ""), en: month.en } },
     timings: PRAYERS.map((name) => ({ name, time: data.timings[name].slice(0, 5) })),
   };
 }
