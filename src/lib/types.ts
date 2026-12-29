@@ -67,3 +67,18 @@ export interface SearchResponse {
   totals: { articles: number; decisions: number; instruments: number; documents: number };
   partial: boolean;
 }
+
+export interface CaseFinding {
+  id: string;
+  title: string;
+  rule: string;
+  outcome: { tone: "ok" | "gold" | "danger"; text: string } | null;
+  articles: Article[];
+  documents: OfficialDoc[];
+}
+
+export interface CaseReport {
+  findings: CaseFinding[];
+  /** Articles found by search when no rule fits. */
+  related: Article[];
+}

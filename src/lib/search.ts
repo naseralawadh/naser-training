@@ -181,3 +181,15 @@ export function search(query: string, filter: SearchFilter): SearchResponse {
     partial,
   };
 }
+
+export function articleFor({ doc, no }: Pick<Article, "doc" | "no">) {
+  const article = articles.find((a) => a.doc === doc && a.no === no);
+  if (!article) throw new Error(`Unknown article ${doc} ${no}`);
+  return article;
+}
+
+export function documentFor(id: string) {
+  const document = documents.find((d) => d.id === id);
+  if (!document) throw new Error(`Unknown document ${id}`);
+  return document;
+}
