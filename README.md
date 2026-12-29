@@ -20,7 +20,7 @@ Then open http://localhost:3000.
 
 ## Accounts and database
 
-People sign in with an email and password (Supabase Auth). Employees and probation reviews are saved in the Supabase tables `employees` and `evaluations`. Access rules in the database let each account see only its own employees.
+People sign in with an email and password (Supabase Auth). Employees, probation reviews and short leaves are saved in the Supabase tables `employees`, `evaluations` and `short_leaves`. Access rules in the database let each account see only its own employees.
 
 The site uses only the project URL and the publishable key, in `src/lib/supabase.ts`. Both are public by design. Never add a secret key to this project.
 

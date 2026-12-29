@@ -1,10 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { hideEmployee, insertEmployee, listEmployees, upsertEvaluation } from "./database";
+import { deleteShortLeave, hideEmployee, insertEmployee, insertShortLeave, listEmployees, upsertEvaluation } from "./database";
 import { localIso } from "./dates";
 import { supabase } from "./supabase";
-import type { Employee, Evaluation, NewEmployee, PeriodNo, SaveProblem } from "./types";
+import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, SaveProblem, ShortLeave } from "./types";
 
 type Account = { id: string; email: string };
 type State = { status: "loading" } | { status: "signedOut" } | { status: "failed"; account: Account } | { status: "ready"; account: Account; employees: Employee[] };
@@ -83,6 +83,21 @@ export async function removeEmployee(id: string) {
 export async function saveEvaluation(id: string, period: PeriodNo, evaluation: Evaluation) {
   const problem = await upsertEvaluation(id, period, evaluation);
   if (!problem) change((all) => all.map((e) => (e.id === id ? { ...e, evaluations: { ...e.evaluations, [period]: evaluation } } : e)));
+  return problem;
+}
+
+const changeLeaves = (id: string, update: (leaves: ShortLeave[]) => ShortLeave[]) =>
+  change((all) => all.map((e) => (e.id === id ? { ...e, shortLeaves: update(e.shortLeaves) } : e)));
+
+export async function addShortLeave(id: string, leave: NewShortLeave) {
+  const { problem, leave: added } = await insertShortLeave(id, leave);
+  if (added) changeLeaves(id, (leaves) => [...leaves, added]);
+  return problem;
+}
+
+export async function removeShortLeave(id: string, leaveId: string) {
+  const problem = await deleteShortLeave(leaveId);
+  if (!problem) changeLeaves(id, (leaves) => leaves.filter((leave) => leave.id !== leaveId));
   return problem;
 }
 

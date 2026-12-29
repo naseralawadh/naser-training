@@ -11,6 +11,16 @@ export interface Evaluation {
   savedOn: string;
 }
 
+export interface NewShortLeave {
+  date: string; // YYYY-MM-DD
+  minutes: number;
+  reason: string;
+}
+
+export interface ShortLeave extends NewShortLeave {
+  id: string;
+}
+
 export interface Employee {
   id: string;
   name: Text;
@@ -18,6 +28,7 @@ export interface Employee {
   department: Text;
   startDate: string; // YYYY-MM-DD
   evaluations: Partial<Record<PeriodNo, Evaluation>>;
+  shortLeaves: ShortLeave[];
 }
 
 export interface Article {

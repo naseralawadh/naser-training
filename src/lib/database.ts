@@ -1,9 +1,10 @@
 import { supabase } from "./supabase";
-import type { Employee, Evaluation, NewEmployee, PeriodNo, SaveProblem } from "./types";
+import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, SaveProblem, ShortLeave } from "./types";
 
 const CRITERIA = ["quality", "learning", "attendance", "teamwork", "conduct"] as const;
 const EMPLOYEE = "id, name, civil_id, department, start_date";
 const EVALUATION = "employee_id, period, quality, learning, attendance, teamwork, conduct, recommendation, notes, saved_on";
+const SHORT_LEAVE = "id, leave_date, minutes, reason";
 
 type EvaluationRow = Record<(typeof CRITERIA)[number], number> & {
   period: PeriodNo;
@@ -11,6 +12,12 @@ type EvaluationRow = Record<(typeof CRITERIA)[number], number> & {
   notes: string | null;
   saved_on: string;
 };
+interface ShortLeaveRow {
+  id: number;
+  leave_date: string;
+  minutes: number;
+  reason: string | null;
+}
 interface EmployeeRow {
   id: number;
   name: string;
@@ -18,9 +25,17 @@ interface EmployeeRow {
   department: string;
   start_date: string;
   evaluations?: EvaluationRow[];
+  short_leaves?: ShortLeaveRow[];
 }
 
 const both = (text: string) => ({ ar: text, en: text });
+
+const toShortLeave = (row: ShortLeaveRow): ShortLeave => ({
+  id: String(row.id),
+  date: row.leave_date,
+  minutes: row.minutes,
+  reason: row.reason ?? "",
+});
 
 const toEmployee = (row: EmployeeRow): Employee => ({
   id: String(row.id),
@@ -39,6 +54,7 @@ const toEmployee = (row: EmployeeRow): Employee => ({
       },
     ]),
   ),
+  shortLeaves: (row.short_leaves ?? []).map(toShortLeave),
 });
 
 /** The tables check every value, so a refused row means bad or repeated data. */
@@ -49,7 +65,7 @@ const problem = (error: { code?: string } | null): SaveProblem | null =>
 export async function listEmployees(): Promise<Employee[]> {
   const { data, error } = await supabase()
     .from("employees")
-    .select(`${EMPLOYEE}, evaluations (${EVALUATION})`)
+    .select(`${EMPLOYEE}, evaluations (${EVALUATION}), short_leaves (${SHORT_LEAVE})`)
     .is("hidden_at", null)
     .order("id", { ascending: false });
   if (error) throw new Error(`Database error ${error.code}`);
@@ -84,5 +100,20 @@ export async function upsertEvaluation(id: string, period: PeriodNo, evaluation:
     },
     { onConflict: "employee_id,period" },
   );
+  return problem(error);
+}
+
+export async function insertShortLeave(employeeId: string, leave: NewShortLeave) {
+  const { data, error } = await supabase()
+    .from("short_leaves")
+    .insert({ employee_id: employeeId, leave_date: leave.date, minutes: leave.minutes, reason: leave.reason || null })
+    .select(SHORT_LEAVE)
+    .single();
+  return error ? { problem: problem(error), leave: null } : { problem: null, leave: toShortLeave(data as ShortLeaveRow) };
+}
+
+/** Unlike employees, a short leave entered by mistake is deleted for good. */
+export async function deleteShortLeave(id: string) {
+  const { error } = await supabase().from("short_leaves").delete().eq("id", id);
   return problem(error);
 }

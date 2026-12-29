@@ -10,6 +10,7 @@ import { removeEmployee } from "@/lib/store";
 import type { Employee, Lang, PeriodNo } from "@/lib/types";
 import { EvaluationForm } from "./EvaluationForm";
 import { PeriodStep } from "./PeriodStep";
+import { ShortLeaves } from "./ShortLeaves";
 import { StartDayInfo } from "./StartDayInfo";
 
 export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: Employee; today: string }) {
@@ -61,6 +62,7 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
         ))}
       </ol>
       {open && <EvaluationForm key={open} lang={lang} employee={employee} period={open} today={today} onClose={() => setOpen(null)} />}
+      <ShortLeaves lang={lang} employee={employee} today={today} />
       <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
         <Button look="outline" onClick={() => downloadCalendar(employee, lang)}>{t.calendar}</Button>
         {confirming ? (
@@ -69,7 +71,7 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
             <Button look="quiet" onClick={() => setConfirming(false)}>{t.cancel}</Button>
           </>
         ) : (
-          <Button look="quiet" onClick={() => setConfirming(true)}>{t.remove}</Button>
+          <Button look="quiet" onClick={() => setConfirming(true)}>{t.removeEmployee}</Button>
         )}
       </div>
       <p role="alert" className="mt-2 font-medium text-danger empty:hidden">{failed ? t.saveError : ""}</p>

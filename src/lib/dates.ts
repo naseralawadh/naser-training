@@ -49,6 +49,11 @@ export function formatWeekday(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { weekday: "long", timeZone: "UTC" }).format(parse(iso));
 }
 
+/** Takes YYYY-MM. */
+export function formatMonth(month: string, lang: Lang) {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn-ca-gregory" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(parse(`${month}-01`));
+}
+
 export function formatDate(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn-ca-gregory" : "en-GB", {
     day: "numeric",
