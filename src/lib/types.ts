@@ -82,3 +82,12 @@ export interface CaseReport {
   /** Articles found by search when no rule fits. */
   related: Article[];
 }
+
+export interface NewEmployee {
+  name: string;
+  civilId: string;
+  department: string;
+  startDate: string;
+}
+
+export type SaveProblem = "duplicate" | "failed";

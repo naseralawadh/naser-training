@@ -1,106 +1,90 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { addMonths, localIso } from "./dates";
-import type { Employee, Evaluation, PeriodNo } from "./types";
+import { hideEmployee, insertEmployee, listEmployees, upsertEvaluation } from "./database";
+import { localIso } from "./dates";
+import { supabase } from "./supabase";
+import type { Employee, Evaluation, NewEmployee, PeriodNo, SaveProblem } from "./types";
 
-const KEY = "probation-employees-v1";
+type Account = { id: string; email: string };
+type State = { status: "loading" } | { status: "signedOut" } | { status: "failed"; account: Account } | { status: "ready"; account: Account; employees: Employee[] };
+
+const LOADING: State = { status: "loading" };
 const listeners = new Set<() => void>();
-let cache: Employee[] | null = null;
+let state: State = LOADING;
+/** Undefined until Supabase says whether someone is signed in. */
+let account: Account | null | undefined;
+let watching = false;
 
-const sampleEvaluation = (savedOn: string): Evaluation => ({
-  scores: { quality: 4, learning: 4, attendance: 5, teamwork: 4, conduct: 5 },
-  recommendation: "continue",
-  notes: "",
-  savedOn,
-});
-
-/** Made-up people only. Sample civil IDs start with 0, so they can't belong to anyone. */
-function sampleEmployees(): Employee[] {
-  const today = localIso(new Date());
-  const first = addMonths(today, -3);
-  const second = addMonths(today, -8);
-  const third = addMonths(today, -1);
-  return [
-    {
-      id: "demo-1",
-      name: { ar: "موظف تجريبي (أ)", en: "Demo Employee A" },
-      civilId: "000000000001",
-      department: { ar: "إدارة تجريبية للشؤون المالية", en: "Demo Finance Department" },
-      startDate: first,
-      evaluations: {},
-    },
-    {
-      id: "demo-2",
-      name: { ar: "موظف تجريبي (ب)", en: "Demo Employee B" },
-      civilId: "000000000002",
-      department: { ar: "إدارة تجريبية لنظم المعلومات", en: "Demo IT Department" },
-      startDate: second,
-      evaluations: {
-        1: sampleEvaluation(addMonths(second, 3)),
-        2: sampleEvaluation(addMonths(second, 6)),
-      },
-    },
-    {
-      id: "demo-3",
-      name: { ar: "موظف تجريبي (ج)", en: "Demo Employee C" },
-      civilId: "000000000003",
-      department: { ar: "إدارة تجريبية للموارد البشرية", en: "Demo HR Department" },
-      startDate: third,
-      evaluations: {},
-    },
-  ];
-}
-
-function read(): Employee[] {
-  if (cache) return cache;
-  try {
-    const saved = localStorage.getItem(KEY);
-    if (saved) return (cache = JSON.parse(saved) as Employee[]);
-  } catch {
-    // Storage is blocked or damaged: fall back to the samples.
-  }
-  return (cache = sampleEmployees());
-}
-
-function write(next: Employee[]) {
-  cache = next;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // Keep working in memory when storage is blocked.
-  }
+function show(next: State) {
+  state = next;
   listeners.forEach((notify) => notify());
 }
 
+export async function reloadEmployees() {
+  const owner = account;
+  if (!owner) return show({ status: "signedOut" });
+  show(LOADING);
+  let next: State;
+  try {
+    next = { status: "ready", account: owner, employees: await listEmployees() };
+  } catch {
+    next = { status: "failed", account: owner };
+  }
+  // Someone may have signed out or switched accounts while this was loading.
+  if (account?.id === owner.id) show(next);
+}
+
+function watchAccount() {
+  if (watching) return;
+  watching = true;
+  supabase().auth.onAuthStateChange((_event, session) => {
+    const next = session && { id: session.user.id, email: session.user.email ?? "" };
+    if (account !== undefined && next?.id === account?.id) return;
+    account = next;
+    // Supabase must finish this callback before it can answer another request.
+    setTimeout(reloadEmployees, 0);
+  });
+}
+
 function subscribe(notify: () => void) {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== KEY) return;
-    cache = null;
-    notify();
-  };
   listeners.add(notify);
-  window.addEventListener("storage", onStorage);
+  watchAccount();
   return () => {
     listeners.delete(notify);
-    window.removeEventListener("storage", onStorage);
   };
 }
 
-/** Returns null while the page is rendered on the server. */
-export const useEmployees = () => useSyncExternalStore(subscribe, read, () => null);
+export const useEmployeeState = () => useSyncExternalStore(subscribe, () => state, () => LOADING);
 
-export const addEmployee = (employee: Omit<Employee, "id" | "evaluations">) =>
-  write([{ ...employee, id: crypto.randomUUID(), evaluations: {} }, ...read()]);
+/** Null until the employees are ready, and while signed out. */
+export function useEmployees() {
+  const current = useEmployeeState();
+  return current.status === "ready" ? current.employees : null;
+}
 
-export const removeEmployee = (id: string) => write(read().filter((e) => e.id !== id));
+function change(update: (employees: Employee[]) => Employee[]) {
+  if (state.status === "ready") show({ ...state, employees: update(state.employees) });
+}
 
-export const saveEvaluation = (id: string, period: PeriodNo, evaluation: Evaluation) =>
-  write(
-    read().map((e) =>
-      e.id === id ? { ...e, evaluations: { ...e.evaluations, [period]: evaluation } } : e,
-    ),
-  );
+/** These save first, then update the page. They return what went wrong, or null. */
+export async function addEmployee(employee: NewEmployee): Promise<SaveProblem | null> {
+  const { problem, employee: added } = await insertEmployee(employee);
+  if (added) change((all) => [added, ...all]);
+  return problem;
+}
+
+export async function removeEmployee(id: string) {
+  const problem = await hideEmployee(id);
+  if (!problem) change((all) => all.filter((e) => e.id !== id));
+  return problem;
+}
+
+export async function saveEvaluation(id: string, period: PeriodNo, evaluation: Evaluation) {
+  const problem = await upsertEvaluation(id, period, evaluation);
+  if (!problem) change((all) => all.map((e) => (e.id === id ? { ...e, evaluations: { ...e.evaluations, [period]: evaluation } } : e)));
+  return problem;
+}
 
 function subscribeToClock(notify: () => void) {
   const timer = setInterval(notify, 60_000);

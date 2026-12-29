@@ -18,9 +18,12 @@ export function EmployeeForm({ lang }: { lang: Lang }) {
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [startDate, setStartDate] = useState("");
   const [added, setAdded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const value = (name: FieldName) => String(data.get(name) ?? "").trim();
@@ -32,13 +35,21 @@ export function EmployeeForm({ lang }: { lang: Lang }) {
     if (!isDate(value("startDate"))) next.startDate = t.errors.startDate;
     setErrors(next);
     setAdded(false);
+    setFailed(false);
     const firstError = (["name", "civilId", "department", "startDate"] as const).find((name) => next[name]);
     if (firstError) {
       (form.elements.namedItem(firstError) as HTMLInputElement).focus();
       return;
     }
-    const both = (text: string) => ({ ar: text, en: text });
-    addEmployee({ name: both(value("name")), civilId, department: both(value("department")), startDate: value("startDate") });
+    setBusy(true);
+    const problem = await addEmployee({ name: value("name"), civilId, department: value("department"), startDate: value("startDate") });
+    setBusy(false);
+    if (problem === "duplicate") {
+      setErrors({ civilId: t.errors.duplicate });
+      (form.elements.namedItem("civilId") as HTMLInputElement).focus();
+      return;
+    }
+    if (problem) return setFailed(true);
     form.reset();
     setStartDate("");
     setAdded(true);
@@ -53,7 +64,8 @@ export function EmployeeForm({ lang }: { lang: Lang }) {
         <Field id="department" name="department" label={t.department} error={errors.department} maxLength={80} autoComplete="off" />
         <Field id="startDate" name="startDate" label={t.startDate} error={errors.startDate} type="date" min="1990-01-01" max="2099-12-31" onChange={(e) => setStartDate(e.target.value)} />
         <StartDayInfo lang={lang} date={startDate} open />
-        <Button type="submit">{t.add}</Button>
+        <Button type="submit" disabled={busy}>{busy ? t.saving : t.add}</Button>
+        <p role="alert" className="font-medium text-danger empty:hidden">{failed ? t.saveError : ""}</p>
         <p role="status" className="font-medium text-ok empty:hidden">{added ? t.added : ""}</p>
       </form>
     </Card>

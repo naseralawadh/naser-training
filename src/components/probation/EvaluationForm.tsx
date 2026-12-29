@@ -27,13 +27,18 @@ export function EvaluationForm({ lang, employee, period, today, onClose }: Props
   const [recommendation, setRecommendation] = useState<Recommendation>(saved?.recommendation ?? "continue");
   const [notes, setNotes] = useState(saved?.notes ?? "");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const values = CRITERIA.map((c) => scores[c]).filter(Boolean);
   const complete = values.length === CRITERIA.length;
   const id = `${employee.id}-${period}`;
 
-  function save() {
+  async function save() {
     if (!complete) return setError(t.missingScores);
-    saveEvaluation(employee.id, period, { scores, recommendation, notes: notes.trim(), savedOn: today });
+    setError("");
+    setBusy(true);
+    const problem = await saveEvaluation(employee.id, period, { scores, recommendation, notes: notes.trim(), savedOn: today });
+    setBusy(false);
+    if (problem) return setError(t.saveError);
     onClose();
   }
 
@@ -76,7 +81,7 @@ export function EvaluationForm({ lang, employee, period, today, onClose }: Props
       </div>
       <p role="alert" className="font-medium text-danger empty:hidden">{error}</p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={save}>{t.save}</Button>
+        <Button onClick={save} disabled={busy}>{busy ? t.saving : t.save}</Button>
         <Button look="quiet" onClick={onClose}>{t.cancel}</Button>
       </div>
     </section>

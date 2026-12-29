@@ -18,6 +18,12 @@ npm run dev
 
 Then open http://localhost:3000.
 
+## Accounts and database
+
+People sign in with an email and password (Supabase Auth). Employees and probation reviews are saved in the Supabase tables `employees` and `evaluations`. Access rules in the database let each account see only its own employees.
+
+The site uses only the project URL and the publishable key, in `src/lib/supabase.ts`. Both are public by design. Never add a secret key to this project.
+
 ## Where the legal data comes from
 
 - `src/data/articles.json`: the Civil Service Law and Regulation, with amendments up to March 2023. Extracted from the Legal and Judicial Encyclopedia of Supervisory Posts (scpd.gov.kw). Each article has its PDF page number.
@@ -29,4 +35,4 @@ Then open http://localhost:3000.
 
 Prayer times come from api.aladhan.com. The site sends only the start date, never employee details.
 
-Do not add legal text without an official source. Employee data is made up and stays in the browser.
+Do not add legal text without an official source. Employee data is made up.

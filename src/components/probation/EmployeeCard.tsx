@@ -16,11 +16,21 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
   const t = dict[lang].probation;
   const [open, setOpen] = useState<PeriodNo | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const facts = [
     { label: t.civilId, value: <bdi dir="ltr">{employee.civilId}</bdi> },
     { label: t.started, value: formatDate(employee.startDate, lang) },
     { label: t.deadline, value: formatDate(decisionDeadline(employee.startDate), lang) },
   ];
+
+  async function remove() {
+    setBusy(true);
+    setFailed(false);
+    const problem = await removeEmployee(employee.id);
+    setBusy(false);
+    if (problem) setFailed(true);
+  }
 
   return (
     <Card>
@@ -55,13 +65,14 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
         <Button look="outline" onClick={() => downloadCalendar(employee, lang)}>{t.calendar}</Button>
         {confirming ? (
           <>
-            <Button look="danger" onClick={() => removeEmployee(employee.id)}>{t.confirmRemove}</Button>
+            <Button look="danger" disabled={busy} onClick={remove}>{t.confirmRemove}</Button>
             <Button look="quiet" onClick={() => setConfirming(false)}>{t.cancel}</Button>
           </>
         ) : (
           <Button look="quiet" onClick={() => setConfirming(true)}>{t.remove}</Button>
         )}
       </div>
+      <p role="alert" className="mt-2 font-medium text-danger empty:hidden">{failed ? t.saveError : ""}</p>
     </Card>
   );
 }

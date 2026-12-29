@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmployeeForm } from "@/components/probation/EmployeeForm";
-import { EmployeeList } from "@/components/probation/EmployeeList";
-import { ReminderPanel } from "@/components/probation/ReminderPanel";
+import { ProbationDesk } from "@/components/probation/ProbationDesk";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { dict, isLang } from "@/lib/dict";
@@ -26,16 +24,7 @@ export default async function ProbationPage({ params }: PageProps<"/[lang]/proba
           {t.legalLink}
         </Link>
       </Notice>
-      <div className="grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          <EmployeeForm lang={lang} />
-          <ReminderPanel lang={lang} />
-        </div>
-        <section id="employees" className="min-w-0 scroll-mt-4">
-          <h2 className="mb-4 text-2xl font-bold">{t.listTitle}</h2>
-          <EmployeeList lang={lang} />
-        </section>
-      </div>
+      <ProbationDesk lang={lang} />
     </div>
   );
 }
