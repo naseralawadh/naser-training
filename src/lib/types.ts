@@ -94,6 +94,14 @@ export interface CaseReport {
   related: Article[];
 }
 
+/** The email and password stay in Supabase Auth. */
+export interface Profile {
+  name: string;
+  department: string;
+  birthDate: string; // YYYY-MM-DD
+  phone: string;
+}
+
 export interface NewEmployee {
   name: string;
   civilId: string;

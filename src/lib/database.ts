@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, SaveProblem, ShortLeave } from "./types";
+import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, Profile, SaveProblem, ShortLeave } from "./types";
 
 const CRITERIA = ["quality", "learning", "attendance", "teamwork", "conduct"] as const;
 const EMPLOYEE = "id, name, civil_id, department, start_date";
@@ -115,5 +115,25 @@ export async function insertShortLeave(employeeId: string, leave: NewShortLeave)
 /** Unlike employees, a short leave entered by mistake is deleted for good. */
 export async function deleteShortLeave(id: string) {
   const { error } = await supabase().from("short_leaves").delete().eq("id", id);
+  return problem(error);
+}
+
+/** Null when this account has not filled in its profile yet. */
+export async function getProfile(): Promise<Profile | null> {
+  const { data, error } = await supabase().from("profiles").select("name, department, birth_date, phone").maybeSingle();
+  if (error) throw new Error(`Database error ${error.code}`);
+  return data && { name: data.name, department: data.department, birthDate: data.birth_date, phone: data.phone };
+}
+
+export async function insertProfile(profile: Profile) {
+  const { error } = await supabase()
+    .from("profiles")
+    .insert({ name: profile.name, department: profile.department, birth_date: profile.birthDate, phone: profile.phone });
+  return problem(error);
+}
+
+/** Deletes the signed-in account and everything it owns, for good. */
+export async function deleteMyAccount() {
+  const { error } = await supabase().rpc("delete_my_account");
   return problem(error);
 }

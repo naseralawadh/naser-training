@@ -1,13 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { deleteShortLeave, hideEmployee, insertEmployee, insertShortLeave, listEmployees, upsertEvaluation } from "./database";
+import { signOut, signUp } from "./auth";
+import { deleteMyAccount, deleteShortLeave, getProfile, hideEmployee, insertEmployee, insertProfile, insertShortLeave, listEmployees, upsertEvaluation } from "./database";
 import { localIso } from "./dates";
 import { supabase } from "./supabase";
-import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, SaveProblem, ShortLeave } from "./types";
+import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, Profile, SaveProblem, ShortLeave } from "./types";
 
 type Account = { id: string; email: string };
-type State = { status: "loading" } | { status: "signedOut" } | { status: "failed"; account: Account } | { status: "ready"; account: Account; employees: Employee[] };
+type State = { status: "loading" } | { status: "signedOut" } | { status: "failed"; account: Account } | { status: "ready"; account: Account; profile: Profile | null; employees: Employee[] };
 
 const LOADING: State = { status: "loading" };
 const listeners = new Set<() => void>();
@@ -15,10 +16,20 @@ let state: State = LOADING;
 /** Undefined until Supabase says whether someone is signed in. */
 let account: Account | null | undefined;
 let watching = false;
+/** Details typed at sign-up. They are saved once the new account is signed in. */
+let newAccount: { email: string; profile: Profile } | null = null;
 
 function show(next: State) {
   state = next;
   listeners.forEach((notify) => notify());
+}
+
+async function loadProfile(owner: Account) {
+  const saved = await getProfile();
+  if (saved || newAccount?.email !== owner.email.toLowerCase()) return saved;
+  const { profile } = newAccount;
+  // If this fails, the page asks for the details again.
+  return (await insertProfile(profile)) ? null : profile;
 }
 
 export async function reloadEmployees() {
@@ -27,7 +38,8 @@ export async function reloadEmployees() {
   show(LOADING);
   let next: State;
   try {
-    next = { status: "ready", account: owner, employees: await listEmployees() };
+    const [profile, employees] = await Promise.all([loadProfile(owner), listEmployees()]);
+    next = { status: "ready", account: owner, profile, employees };
   } catch {
     next = { status: "failed", account: owner };
   }
@@ -65,6 +77,26 @@ export function useEmployees() {
 
 function change(update: (employees: Employee[]) => Employee[]) {
   if (state.status === "ready") show({ ...state, employees: update(state.employees) });
+}
+
+export function createAccount(email: string, password: string, profile: Profile) {
+  newAccount = { email: email.toLowerCase(), profile };
+  return signUp(email, password);
+}
+
+export async function completeProfile(profile: Profile) {
+  const problem = await insertProfile(profile);
+  if (!problem && state.status === "ready") show({ ...state, profile });
+  return problem;
+}
+
+export async function removeAccount() {
+  const problem = await deleteMyAccount();
+  if (!problem) {
+    newAccount = null;
+    await signOut();
+  }
+  return problem;
 }
 
 /** These save first, then update the page. They return what went wrong, or null. */

@@ -6,12 +6,16 @@ import { Card } from "@/components/ui/Card";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
-import { signIn, signUp } from "@/lib/auth";
+import { signIn } from "@/lib/auth";
 import { dict } from "@/lib/dict";
+import { focusFirstError } from "@/lib/focus";
+import { type ProfileErrors, readProfile } from "@/lib/profile";
+import { createAccount } from "@/lib/store";
 import type { Lang } from "@/lib/types";
+import { ProfileFields } from "./ProfileFields";
 
 type Mode = "signIn" | "signUp";
-type Errors = { email?: string; password?: string; form?: string };
+type Errors = ProfileErrors & { email?: string; password?: string; form?: string };
 
 export function SignInForm({ lang }: { lang: Lang }) {
   const t = dict[lang].account;
@@ -27,17 +31,17 @@ export function SignInForm({ lang }: { lang: Lang }) {
     const data = new FormData(form);
     const email = String(data.get("email") ?? "").trim();
     const password = String(data.get("password") ?? "");
-    const next: Errors = {};
+    const { profile, errors: profileErrors } = readProfile(data);
+    const next: Errors = mode === "signUp" ? { ...profileErrors } : {};
     if (!/^\S+@\S+\.\S+$/.test(email)) next.email = t.errors.emailMissing;
     if (!password) next.password = t.errors.passwordMissing;
     else if (mode === "signUp" && password.length < 8) next.password = t.errors.weakPassword;
     setErrors(next);
     setCheckEmail(false);
-    const first = next.email ? "email" : next.password ? "password" : null;
-    if (first) return (form.elements.namedItem(first) as HTMLInputElement).focus();
+    if (focusFirstError(form, next)) return;
     setBusy(true);
     try {
-      const result = await (mode === "signIn" ? signIn : signUp)(email, password);
+      const result = await (mode === "signIn" ? signIn(email, password) : createAccount(email, password, profile));
       if (result.problem) setErrors({ form: t.errors[result.problem] });
       if (result.checkEmail) {
         setCheckEmail(true);
@@ -55,6 +59,23 @@ export function SignInForm({ lang }: { lang: Lang }) {
     setCheckEmail(false);
   }
 
+  const credentials = (
+    <>
+      <Field id="email" name="email" type="email" label={t.email} error={errors.email} autoComplete="email" maxLength={254} dir="ltr" />
+      <Field
+        id="password"
+        name="password"
+        type="password"
+        label={t.password}
+        hint={mode === "signUp" ? t.passwordHint : undefined}
+        error={errors.password}
+        autoComplete={mode === "signIn" ? "current-password" : "new-password"}
+        maxLength={72}
+        dir="ltr"
+      />
+    </>
+  );
+
   return (
     <Card className="mx-auto w-full max-w-md">
       <h2 className="text-xl font-bold">{t[mode]}</h2>
@@ -69,18 +90,7 @@ export function SignInForm({ lang }: { lang: Lang }) {
           onChange={choose}
         />
         <div role="status" className="empty:hidden">{checkEmail && <Notice>{t.checkEmail}</Notice>}</div>
-        <Field id="email" name="email" type="email" label={t.email} error={errors.email} autoComplete="email" maxLength={254} dir="ltr" />
-        <Field
-          id="password"
-          name="password"
-          type="password"
-          label={t.password}
-          hint={mode === "signUp" ? t.passwordHint : undefined}
-          error={errors.password}
-          autoComplete={mode === "signIn" ? "current-password" : "new-password"}
-          maxLength={72}
-          dir="ltr"
-        />
+        {mode === "signIn" ? credentials : <ProfileFields lang={lang} errors={errors}>{credentials}</ProfileFields>}
         <p role="alert" className="font-medium text-danger empty:hidden">{errors.form}</p>
         <Button type="submit" disabled={busy}>{busy ? t.working : t[mode]}</Button>
       </form>

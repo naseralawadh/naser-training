@@ -6,12 +6,12 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { isDate } from "@/lib/day";
 import { dict } from "@/lib/dict";
+import { latinDigits } from "@/lib/digits";
 import { addEmployee } from "@/lib/store";
 import type { Lang } from "@/lib/types";
 import { StartDayInfo } from "./StartDayInfo";
 
 type FieldName = "name" | "civilId" | "department" | "startDate";
-const latinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
 
 export function EmployeeForm({ lang }: { lang: Lang }) {
   const t = dict[lang].probation;

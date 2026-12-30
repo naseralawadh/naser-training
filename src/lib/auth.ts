@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type AuthProblem = "wrong" | "unconfirmed" | "weakPassword" | "badEmail" | "tooMany" | "closed" | "failed";
+export type AuthProblem = "wrong" | "unconfirmed" | "weakPassword" | "badEmail" | "tooMany" | "closed" | "exists" | "failed";
 
 const PROBLEMS: Record<string, AuthProblem> = {
   invalid_credentials: "wrong",
@@ -12,6 +12,8 @@ const PROBLEMS: Record<string, AuthProblem> = {
   over_request_rate_limit: "tooMany",
   email_address_not_authorized: "closed",
   signup_disabled: "closed",
+  user_already_exists: "exists",
+  email_exists: "exists",
 };
 const problem = (error: { code?: string } | null) => (error ? (PROBLEMS[error.code ?? ""] ?? "failed") : null);
 
