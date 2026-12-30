@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { dict } from "@/lib/dict";
-import { reloadEmployees, useEmployeeState } from "@/lib/store";
+import { findSelf, reloadEmployees, useEmployeeState } from "@/lib/store";
 import type { Employee, Lang, Profile } from "@/lib/types";
 import { AccountBar } from "./AccountBar";
 import { CompleteProfile } from "./CompleteProfile";
@@ -12,7 +12,7 @@ import { SignInForm } from "./SignInForm";
 
 interface Props {
   lang: Lang;
-  children: (signedIn: { email: string; profile: Profile; manager: string | null; employees: Employee[] }) => ReactNode;
+  children: (signedIn: { email: string; profile: Profile; manager: string | null; employees: Employee[]; self?: Employee }) => ReactNode;
 }
 
 /** Shows its content only to someone signed in with a complete profile. */
@@ -39,5 +39,8 @@ export function AccountGate({ lang, children }: Props) {
         <CompleteProfile lang={lang} />
       </>
     );
-  return children({ email, profile: state.profile, manager: state.manager, employees: state.employees });
+  const { profile, manager } = state;
+  // An employee's own record is for the page "My short leaves", not for the list they manage.
+  const employees = manager ? state.employees : state.employees.filter((e) => e.mine);
+  return children({ email, profile, manager, employees, self: findSelf(state.employees, email) });
 }

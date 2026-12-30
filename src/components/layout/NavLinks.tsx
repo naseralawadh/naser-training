@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { dict } from "@/lib/dict";
-import { useEmployeeState } from "@/lib/store";
+import { findSelf, useEmployeeState } from "@/lib/store";
 import type { Lang } from "@/lib/types";
 
 const pages = [
@@ -12,17 +12,21 @@ const pages = [
   { key: "advisor", path: "/advisor" },
   { key: "onboarding", path: "/onboarding" },
   { key: "sources", path: "/sources" },
+  { key: "myLeaves", path: "/my-leaves" },
   { key: "profile", path: "/profile" },
 ] as const;
 
 export function NavLinks({ lang }: { lang: Lang }) {
   const pathname = usePathname();
-  const { status } = useEmployeeState();
-  const signedIn = status === "ready" || status === "failed";
+  const state = useEmployeeState();
+  const shown = {
+    profile: state.status === "ready" || state.status === "failed",
+    myLeaves: state.status === "ready" && Boolean(findSelf(state.employees, state.account.email)),
+  };
   return (
     <nav aria-label={dict[lang].menu} className="min-w-0">
       <ul className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap">
-        {pages.filter(({ key }) => key !== "profile" || signedIn).map(({ key, path }) => {
+        {pages.filter(({ key }) => (key === "profile" || key === "myLeaves" ? shown[key] : true)).map(({ key, path }) => {
           const href = `/${lang}${path}`;
           const active = pathname === href;
           return (

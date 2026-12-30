@@ -8,6 +8,7 @@ import { dict } from "@/lib/dict";
 import { downloadCalendar } from "@/lib/ics";
 import { removeEmployee } from "@/lib/store";
 import type { Employee, Lang, PeriodNo } from "@/lib/types";
+import { EmployeeAccount } from "./EmployeeAccount";
 import { EvaluationForm } from "./EvaluationForm";
 import { EvaluationSummary } from "./EvaluationSummary";
 import { PeriodStep } from "./PeriodStep";
@@ -50,6 +51,7 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
       <div className="mt-3">
         <StartWeekday lang={lang} date={employee.startDate} />
       </div>
+      {employee.mine && <EmployeeAccount lang={lang} employee={employee} />}
       <ol className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4">
         {PERIODS.map((period) => (
           <PeriodStep

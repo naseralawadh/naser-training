@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { signOut, signUp } from "./auth";
-import { deleteMyAccount, deleteShortLeave, getManagerName, getProfile, hideEmployee, insertEmployee, insertProfile, insertShortLeave, listEmployees, updateShortLeave, upsertEvaluation } from "./database";
+import { decideShortLeave, deleteMyAccount, deleteShortLeave, getManagerName, getProfile, hideEmployee, insertEmployee, insertProfile, insertShortLeave, listEmployees, updateEmployeeEmail, updateShortLeave, upsertEvaluation } from "./database";
 import { localIso } from "./dates";
 import { supabase } from "./supabase";
 import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, Profile, SaveProblem, ShortLeave } from "./types";
@@ -78,6 +78,9 @@ export function useEmployees() {
   return useMemo(() => all && all.filter((e) => e.mine), [all]);
 }
 
+/** The employee record linked to this account's email, if there is one. */
+export const findSelf = (employees: Employee[], email: string) => employees.find((e) => e.email && e.email === email.toLowerCase());
+
 function change(update: (employees: Employee[]) => Employee[]) {
   if (state.status === "ready") show({ ...state, employees: update(state.employees) });
 }
@@ -124,15 +127,28 @@ export async function saveEvaluation(id: string, period: PeriodNo, evaluation: E
 const changeLeaves = (id: string, update: (leaves: ShortLeave[]) => ShortLeave[]) =>
   change((all) => all.map((e) => (e.id === id ? { ...e, shortLeaves: update(e.shortLeaves) } : e)));
 
-export async function addShortLeave(id: string, leave: NewShortLeave) {
-  const { problem, leave: added } = await insertShortLeave(id, leave);
+export async function linkAccount(id: string, email: string) {
+  const problem = await updateEmployeeEmail(id, email);
+  if (!problem) change((all) => all.map((e) => (e.id === id ? { ...e, email } : e)));
+  return problem;
+}
+
+/** Employees send requests that wait for an answer. Everyone else records an approved short leave. */
+export async function addShortLeave(id: string, leave: NewShortLeave, asRequest: boolean) {
+  const { problem, leave: added } = await insertShortLeave(id, leave, asRequest ? "pending" : "approved");
   if (added) changeLeaves(id, (leaves) => [...leaves, added]);
   return problem;
 }
 
 export async function editShortLeave(id: string, leaveId: string, leave: NewShortLeave) {
   const problem = await updateShortLeave(leaveId, leave);
-  if (!problem) changeLeaves(id, (leaves) => leaves.map((old) => (old.id === leaveId ? { ...leave, id: leaveId } : old)));
+  if (!problem) changeLeaves(id, (leaves) => leaves.map((old) => (old.id === leaveId ? { ...old, ...leave } : old)));
+  return problem;
+}
+
+export async function decideLeave(id: string, leaveId: string, approve: boolean) {
+  const problem = await decideShortLeave(leaveId, approve);
+  if (!problem) changeLeaves(id, (leaves) => leaves.map((old) => (old.id === leaveId ? { ...old, status: approve ? "approved" : "rejected" } : old)));
   return problem;
 }
 

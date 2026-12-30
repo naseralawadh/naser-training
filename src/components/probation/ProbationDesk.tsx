@@ -6,6 +6,7 @@ import { dict } from "@/lib/dict";
 import type { Lang } from "@/lib/types";
 import { EmployeeForm } from "./EmployeeForm";
 import { EmployeeList } from "./EmployeeList";
+import { LeaveRequests } from "./LeaveRequests";
 import { OtherEmployees } from "./OtherEmployees";
 import { ReminderPanel } from "./ReminderPanel";
 
@@ -16,6 +17,7 @@ export function ProbationDesk({ lang }: { lang: Lang }) {
       {({ email, manager, employees }) => (
         <>
           <AccountBar lang={lang} email={email} manager={manager} />
+          <LeaveRequests lang={lang} email={email} employees={employees} />
           <div className="grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
               <EmployeeForm lang={lang} />

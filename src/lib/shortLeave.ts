@@ -1,9 +1,13 @@
-import type { Lang, NewShortLeave } from "./types";
+import type { Lang, NewShortLeave, ShortLeave } from "./types";
 
 /** Civil Service Council decision 41 of 2006, article 26: the most allowed in one month. */
 export const MONTHLY = { times: 4, minutes: 720 };
 
 export const monthOf = (iso: string) => iso.slice(0, 7);
+
+/** The approved short leaves of one month (YYYY-MM). */
+export const approvedIn = (leaves: ShortLeave[], month: string) =>
+  leaves.filter((leave) => leave.status === "approved" && monthOf(leave.date) === month);
 
 export function usage(leaves: Pick<NewShortLeave, "minutes">[]) {
   const times = leaves.length;

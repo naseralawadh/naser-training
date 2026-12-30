@@ -17,8 +17,12 @@ export interface NewShortLeave {
   reason: string;
 }
 
+export type LeaveStatus = "pending" | "approved" | "rejected";
+
 export interface ShortLeave extends NewShortLeave {
   id: string;
+  /** Only approved ones count towards the monthly limit. */
+  status: LeaveStatus;
 }
 
 export interface Employee {
@@ -29,6 +33,8 @@ export interface Employee {
   startDate: string; // YYYY-MM-DD
   evaluations: Partial<Record<PeriodNo, Evaluation>>;
   shortLeaves: ShortLeave[];
+  /** The email the employee signs in with, or empty. */
+  email: string;
   /** False when another account added this employee. Only managers see those, and can't change them. */
   mine: boolean;
 }

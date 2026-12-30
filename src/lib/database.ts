@@ -1,10 +1,10 @@
 import { supabase } from "./supabase";
-import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, Profile, SaveProblem, ShortLeave } from "./types";
+import type { Employee, Evaluation, LeaveStatus, NewEmployee, NewShortLeave, PeriodNo, Profile, SaveProblem, ShortLeave } from "./types";
 
 const CRITERIA = ["quality", "learning", "attendance", "teamwork", "conduct"] as const;
-const EMPLOYEE = "id, owner_id, name, civil_id, department, start_date";
+const EMPLOYEE = "id, owner_id, name, civil_id, department, start_date, email";
 const EVALUATION = "employee_id, period, quality, learning, attendance, teamwork, conduct, recommendation, notes, saved_on";
-const SHORT_LEAVE = "id, leave_date, minutes, reason";
+const SHORT_LEAVE = "id, leave_date, minutes, reason, status";
 
 type EvaluationRow = Record<(typeof CRITERIA)[number], number> & {
   period: PeriodNo;
@@ -17,6 +17,7 @@ interface ShortLeaveRow {
   leave_date: string;
   minutes: number;
   reason: string | null;
+  status: LeaveStatus;
 }
 interface EmployeeRow {
   id: number;
@@ -25,6 +26,7 @@ interface EmployeeRow {
   civil_id: string;
   department: string;
   start_date: string;
+  email: string | null;
   evaluations?: EvaluationRow[];
   short_leaves?: ShortLeaveRow[];
 }
@@ -36,6 +38,7 @@ const toShortLeave = (row: ShortLeaveRow): ShortLeave => ({
   date: row.leave_date,
   minutes: row.minutes,
   reason: row.reason ?? "",
+  status: row.status,
 });
 
 const toEmployee = (row: EmployeeRow, accountId: string): Employee => ({
@@ -45,6 +48,7 @@ const toEmployee = (row: EmployeeRow, accountId: string): Employee => ({
   civilId: row.civil_id,
   department: both(row.department),
   startDate: row.start_date,
+  email: row.email ?? "",
   evaluations: Object.fromEntries(
     (row.evaluations ?? []).map((e) => [
       e.period,
@@ -63,7 +67,7 @@ const toEmployee = (row: EmployeeRow, accountId: string): Employee => ({
 const problem = (error: { code?: string } | null): SaveProblem | null =>
   !error ? null : error.code === "23505" ? "duplicate" : "failed";
 
-/** The database returns only this account's employees, or everyone's when it belongs to a manager. */
+/** The database returns this account's employees, the record of the person themselves, and everyone's for a manager. */
 export async function listEmployees(accountId: string): Promise<Employee[]> {
   const { data, error } = await supabase()
     .from("employees")
@@ -89,6 +93,12 @@ export async function hideEmployee(id: string) {
   return problem(error);
 }
 
+/** An empty email removes the link. */
+export async function updateEmployeeEmail(id: string, email: string) {
+  const { error } = await supabase().from("employees").update({ email: email || null }).eq("id", id).select("id").single();
+  return problem(error);
+}
+
 /** One review for each employee and period. A new one replaces the old one. */
 export async function upsertEvaluation(id: string, period: PeriodNo, evaluation: Evaluation) {
   const { error } = await supabase().from("evaluations").upsert(
@@ -105,10 +115,10 @@ export async function upsertEvaluation(id: string, period: PeriodNo, evaluation:
   return problem(error);
 }
 
-export async function insertShortLeave(employeeId: string, leave: NewShortLeave) {
+export async function insertShortLeave(employeeId: string, leave: NewShortLeave, status: LeaveStatus) {
   const { data, error } = await supabase()
     .from("short_leaves")
-    .insert({ employee_id: employeeId, leave_date: leave.date, minutes: leave.minutes, reason: leave.reason || null })
+    .insert({ employee_id: employeeId, leave_date: leave.date, minutes: leave.minutes, reason: leave.reason || null, status })
     .select(SHORT_LEAVE)
     .single();
   return error ? { problem: problem(error), leave: null } : { problem: null, leave: toShortLeave(data as ShortLeaveRow) };
@@ -127,7 +137,13 @@ export async function updateShortLeave(id: string, leave: NewShortLeave) {
 
 /** Unlike employees, a short leave entered by mistake is deleted for good. */
 export async function deleteShortLeave(id: string) {
-  const { error } = await supabase().from("short_leaves").delete().eq("id", id);
+  const { error } = await supabase().from("short_leaves").delete().eq("id", id).select("id").single();
+  return problem(error);
+}
+
+/** Fails when the request was already answered or cancelled. */
+export async function decideShortLeave(id: string, approve: boolean) {
+  const { error } = await supabase().rpc("decide_short_leave", { leave_id: Number(id), approve });
   return problem(error);
 }
 
