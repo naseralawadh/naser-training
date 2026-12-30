@@ -9,7 +9,7 @@ import { dict } from "@/lib/dict";
 import { latinDigits } from "@/lib/digits";
 import { addEmployee } from "@/lib/store";
 import type { Lang } from "@/lib/types";
-import { StartDayInfo } from "./StartDayInfo";
+import { StartWeekday } from "./StartWeekday";
 
 type FieldName = "name" | "civilId" | "department" | "startDate";
 
@@ -63,7 +63,7 @@ export function EmployeeForm({ lang }: { lang: Lang }) {
         <Field id="civilId" name="civilId" label={t.civilId} hint={t.civilHint} error={errors.civilId} inputMode="numeric" maxLength={12} autoComplete="off" dir="ltr" />
         <Field id="department" name="department" label={t.department} error={errors.department} maxLength={80} autoComplete="off" />
         <Field id="startDate" name="startDate" label={t.startDate} error={errors.startDate} type="date" min="1990-01-01" max="2099-12-31" onChange={(e) => setStartDate(e.target.value)} />
-        <StartDayInfo lang={lang} date={startDate} open />
+        <StartWeekday lang={lang} date={startDate} />
         <Button type="submit" disabled={busy}>{busy ? t.saving : t.add}</Button>
         <p role="alert" className="font-medium text-danger empty:hidden">{failed ? t.saveError : ""}</p>
         <p role="status" className="font-medium text-ok empty:hidden">{added ? t.added : ""}</p>

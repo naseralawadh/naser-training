@@ -34,6 +34,4 @@ The site uses only the project URL and the publishable key, in `src/lib/supabase
 - `src/data/shortLeave.ts`: how often and how long employees may ask to leave work. From article 26 of Civil Service Council decision 41 of 2006 (scan on kpa.gov.kw).
 - `src/data/sourceList.ts`: what the Sources page shows. Update the `checked` date after each review.
 
-Prayer times come from api.aladhan.com. The site sends only the start date, never employee details.
-
 Do not add legal text without an official source. Employee data is made up.
