@@ -8,6 +8,7 @@ import { dict } from "@/lib/dict";
 import type { Lang } from "@/lib/types";
 import { AccountGate } from "./AccountGate";
 import { DeleteAccount } from "./DeleteAccount";
+import { PhotoCard } from "./PhotoCard";
 
 export function ProfileScreen({ lang }: { lang: Lang }) {
   const t = dict[lang].account;
@@ -15,6 +16,7 @@ export function ProfileScreen({ lang }: { lang: Lang }) {
     <AccountGate lang={lang}>
       {({ email, profile }) => (
         <div className="grid gap-6">
+          <PhotoCard lang={lang} name={profile.name} />
           <Card>
             <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
               {[

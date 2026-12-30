@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PERIODS, decisionDeadline, dueDate, formatDate, periodStatus } from "@/lib/dates";
 import { dict } from "@/lib/dict";
 import { downloadCalendar } from "@/lib/ics";
-import { removeEmployee } from "@/lib/store";
+import { removeEmployee, useEmployeeState } from "@/lib/store";
 import type { Employee, Lang, PeriodNo } from "@/lib/types";
 import { EmployeeAccount } from "./EmployeeAccount";
 import { EvaluationForm } from "./EvaluationForm";
@@ -17,6 +18,9 @@ import { StartWeekday } from "./StartWeekday";
 
 export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: Employee; today: string }) {
   const t = dict[lang].probation;
+  const state = useEmployeeState();
+  /** Only managers receive these. */
+  const photo = state.status === "ready" ? state.employeePhotos[employee.id] : undefined;
   const [open, setOpen] = useState<PeriodNo | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -38,8 +42,13 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
 
   return (
     <Card>
-      <h3 className="text-xl font-bold break-words"><bdi>{employee.name[lang]}</bdi></h3>
-      <p className="break-words text-muted"><bdi>{employee.department[lang]}</bdi></p>
+      <div className="flex items-center gap-3">
+        {photo && <Avatar name={employee.name[lang]} photo={photo} />}
+        <div className="min-w-0">
+          <h3 className="text-xl font-bold break-words"><bdi>{employee.name[lang]}</bdi></h3>
+          <p className="break-words text-muted"><bdi>{employee.department[lang]}</bdi></p>
+        </div>
+      </div>
       <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
         {facts.map((fact) => (
           <div key={fact.label}>
