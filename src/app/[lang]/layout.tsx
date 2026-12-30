@@ -18,7 +18,7 @@ export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   const t = dict[isLang(lang) ? lang : "ar"];
-  return { title: { default: t.siteName, template: `%s | ${t.siteName}` }, description: t.home.lead };
+  return { title: { default: t.siteName, template: `%s | ${t.siteName}` }, description: t.siteTag };
 }
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
