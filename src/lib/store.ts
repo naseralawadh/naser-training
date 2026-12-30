@@ -1,14 +1,16 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { signOut, signUp } from "./auth";
-import { deleteMyAccount, deleteShortLeave, getProfile, hideEmployee, insertEmployee, insertProfile, insertShortLeave, listEmployees, upsertEvaluation } from "./database";
+import { deleteMyAccount, deleteShortLeave, getManagerName, getProfile, hideEmployee, insertEmployee, insertProfile, insertShortLeave, listEmployees, updateShortLeave, upsertEvaluation } from "./database";
 import { localIso } from "./dates";
 import { supabase } from "./supabase";
 import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, Profile, SaveProblem, ShortLeave } from "./types";
 
 type Account = { id: string; email: string };
-type State = { status: "loading" } | { status: "signedOut" } | { status: "failed"; account: Account } | { status: "ready"; account: Account; profile: Profile | null; employees: Employee[] };
+/** `manager` is the manager's name, or null for every other account. */
+type Ready = { status: "ready"; account: Account; profile: Profile | null; manager: string | null; employees: Employee[] };
+type State = { status: "loading" } | { status: "signedOut" } | { status: "failed"; account: Account } | Ready;
 
 const LOADING: State = { status: "loading" };
 const listeners = new Set<() => void>();
@@ -38,8 +40,8 @@ export async function reloadEmployees() {
   show(LOADING);
   let next: State;
   try {
-    const [profile, employees] = await Promise.all([loadProfile(owner), listEmployees()]);
-    next = { status: "ready", account: owner, profile, employees };
+    const [profile, manager, employees] = await Promise.all([loadProfile(owner), getManagerName(), listEmployees(owner.id)]);
+    next = { status: "ready", account: owner, profile, manager, employees };
   } catch {
     next = { status: "failed", account: owner };
   }
@@ -69,10 +71,11 @@ function subscribe(notify: () => void) {
 
 export const useEmployeeState = () => useSyncExternalStore(subscribe, () => state, () => LOADING);
 
-/** Null until the employees are ready, and while signed out. */
+/** The account's own employees. Null until they are ready, and while signed out. */
 export function useEmployees() {
   const current = useEmployeeState();
-  return current.status === "ready" ? current.employees : null;
+  const all = current.status === "ready" ? current.employees : null;
+  return useMemo(() => all && all.filter((e) => e.mine), [all]);
 }
 
 function change(update: (employees: Employee[]) => Employee[]) {
@@ -124,6 +127,12 @@ const changeLeaves = (id: string, update: (leaves: ShortLeave[]) => ShortLeave[]
 export async function addShortLeave(id: string, leave: NewShortLeave) {
   const { problem, leave: added } = await insertShortLeave(id, leave);
   if (added) changeLeaves(id, (leaves) => [...leaves, added]);
+  return problem;
+}
+
+export async function editShortLeave(id: string, leaveId: string, leave: NewShortLeave) {
+  const problem = await updateShortLeave(leaveId, leave);
+  if (!problem) changeLeaves(id, (leaves) => leaves.map((old) => (old.id === leaveId ? { ...leave, id: leaveId } : old)));
   return problem;
 }
 

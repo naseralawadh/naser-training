@@ -29,6 +29,8 @@ export interface Employee {
   startDate: string; // YYYY-MM-DD
   evaluations: Partial<Record<PeriodNo, Evaluation>>;
   shortLeaves: ShortLeave[];
+  /** False when another account added this employee. Only managers see those, and can't change them. */
+  mine: boolean;
 }
 
 export interface Article {

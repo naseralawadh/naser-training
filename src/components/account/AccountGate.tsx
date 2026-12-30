@@ -12,7 +12,7 @@ import { SignInForm } from "./SignInForm";
 
 interface Props {
   lang: Lang;
-  children: (signedIn: { email: string; profile: Profile; employees: Employee[] }) => ReactNode;
+  children: (signedIn: { email: string; profile: Profile; manager: string | null; employees: Employee[] }) => ReactNode;
 }
 
 /** Shows its content only to someone signed in with a complete profile. */
@@ -39,5 +39,5 @@ export function AccountGate({ lang, children }: Props) {
         <CompleteProfile lang={lang} />
       </>
     );
-  return children({ email, profile: state.profile, employees: state.employees });
+  return children({ email, profile: state.profile, manager: state.manager, employees: state.employees });
 }

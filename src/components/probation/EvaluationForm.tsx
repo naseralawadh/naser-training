@@ -8,7 +8,7 @@ import { dict } from "@/lib/dict";
 import { saveEvaluation } from "@/lib/store";
 import type { Employee, Lang, PeriodNo, Recommendation } from "@/lib/types";
 
-const CRITERIA = ["quality", "learning", "attendance", "teamwork", "conduct"] as const;
+export const CRITERIA = ["quality", "learning", "attendance", "teamwork", "conduct"] as const;
 const SCORES = ["1", "2", "3", "4", "5"].map((value) => ({ value, label: value }));
 const RECOMMENDATIONS: Recommendation[] = ["continue", "improve", "unfit"];
 

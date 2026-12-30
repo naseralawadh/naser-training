@@ -13,17 +13,18 @@ interface Props {
   status: PeriodStatus;
   due: string;
   open: boolean;
+  readOnly: boolean;
   onOpen: () => void;
 }
 
-export function PeriodStep({ lang, period, status, due, open, onOpen }: Props) {
+export function PeriodStep({ lang, period, status, due, open, readOnly, onOpen }: Props) {
   const t = dict[lang].probation;
   return (
     <li className={`flex min-w-0 flex-col items-start gap-1 border-t-4 pt-3 ${bars[status]}`}>
       <span className="font-semibold">{t.periods[period]}</span>
       <span className="text-sm text-muted">{formatDate(due, lang)}</span>
       <Badge tone={tones[status]}>{t.status[status]}</Badge>
-      {status !== "scheduled" && (
+      {(readOnly ? status === "done" : status !== "scheduled") && (
         <Button look={status === "due" ? "primary" : "quiet"} className="mt-1" aria-expanded={open} aria-label={`${status === "done" ? t.view : t.evaluate}: ${t.periods[period]}`} onClick={onOpen}>
           {status === "done" ? t.view : t.evaluate}
         </Button>

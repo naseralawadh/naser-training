@@ -20,17 +20,17 @@ export function ShortLeaves({ lang, employee, today }: { lang: Lang; employee: E
   return (
     <section aria-label={t.title} className="mt-6 border-t border-line pt-4">
       <h4 className="mb-2 text-lg font-bold">{t.title}</h4>
-      <ShortLeaveMonth lang={lang} employeeId={employee.id} month={thisMonth} leaves={current} />
-      {adding ? (
+      <ShortLeaveMonth lang={lang} employee={employee} today={today} month={thisMonth} leaves={current} />
+      {employee.mine && (adding ? (
         <ShortLeaveForm lang={lang} employee={employee} today={today} onClose={() => setAdding(false)} />
       ) : (
         <Button look="outline" className="mt-3" onClick={() => setAdding(true)}>{t.add}</Button>
-      )}
+      ))}
       {others.length > 0 && (
         <details className="mt-3">
           <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand">{t.otherMonths} ({others.length})</summary>
           <div className="grid gap-5">
-            {others.map(([month, leaves]) => <ShortLeaveMonth key={month} lang={lang} employeeId={employee.id} month={month} leaves={leaves} />)}
+            {others.map(([month, leaves]) => <ShortLeaveMonth key={month} lang={lang} employee={employee} today={today} month={month} leaves={leaves} />)}
           </div>
         </details>
       )}

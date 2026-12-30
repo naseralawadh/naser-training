@@ -10,9 +10,8 @@ export function SiteHeader({ lang }: { lang: Lang }) {
   return (
     <header className="border-b border-line bg-white print:hidden">
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6 lg:grid-cols-[auto_1fr_auto]">
-        <Link href={`/${lang}`} className="min-w-0 leading-tight">
-          <span className="block text-xl font-bold text-brand">{t.siteName}</span>
-          <span className="block text-sm text-muted">{t.siteTag}</span>
+        <Link href={`/${lang}`} className="flex min-h-11 min-w-0 items-center leading-tight">
+          <span className="text-xl font-bold text-brand">{t.siteName}</span>
         </Link>
         <div className="col-span-2 row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:justify-self-center">
           <Suspense fallback={<div className="min-h-11" />}>

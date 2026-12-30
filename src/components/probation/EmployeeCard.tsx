@@ -9,6 +9,7 @@ import { downloadCalendar } from "@/lib/ics";
 import { removeEmployee } from "@/lib/store";
 import type { Employee, Lang, PeriodNo } from "@/lib/types";
 import { EvaluationForm } from "./EvaluationForm";
+import { EvaluationSummary } from "./EvaluationSummary";
 import { PeriodStep } from "./PeriodStep";
 import { ShortLeaves } from "./ShortLeaves";
 import { StartWeekday } from "./StartWeekday";
@@ -19,6 +20,7 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const review = !employee.mine && open ? employee.evaluations[open] : undefined;
   const facts = [
     { label: t.civilId, value: <bdi dir="ltr">{employee.civilId}</bdi> },
     { label: t.started, value: formatDate(employee.startDate, lang) },
@@ -57,22 +59,24 @@ export function EmployeeCard({ lang, employee, today }: { lang: Lang; employee: 
             status={periodStatus(employee, period, today)}
             due={dueDate(employee.startDate, period)}
             open={open === period}
+            readOnly={!employee.mine}
             onOpen={() => setOpen(open === period ? null : period)}
           />
         ))}
       </ol>
-      {open && <EvaluationForm key={open} lang={lang} employee={employee} period={open} today={today} onClose={() => setOpen(null)} />}
+      {open && employee.mine && <EvaluationForm key={open} lang={lang} employee={employee} period={open} today={today} onClose={() => setOpen(null)} />}
+      {review && open && <EvaluationSummary lang={lang} period={open} evaluation={review} />}
       <ShortLeaves lang={lang} employee={employee} today={today} />
       <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
         <Button look="outline" onClick={() => downloadCalendar(employee, lang)}>{t.calendar}</Button>
-        {confirming ? (
+        {employee.mine && (confirming ? (
           <>
             <Button look="danger" disabled={busy} onClick={remove}>{t.confirmRemove}</Button>
             <Button look="quiet" onClick={() => setConfirming(false)}>{t.cancel}</Button>
           </>
         ) : (
           <Button look="quiet" onClick={() => setConfirming(true)}>{t.removeEmployee}</Button>
-        )}
+        ))}
       </div>
       <p role="alert" className="mt-2 font-medium text-danger empty:hidden">{failed ? t.saveError : ""}</p>
     </Card>

@@ -6,10 +6,19 @@ import { formatDate } from "@/lib/dates";
 import { dict } from "@/lib/dict";
 import { formatMinutes } from "@/lib/shortLeave";
 import { removeShortLeave } from "@/lib/store";
-import type { Lang, ShortLeave } from "@/lib/types";
+import type { Employee, Lang, ShortLeave } from "@/lib/types";
+import { ShortLeaveForm } from "./ShortLeaveForm";
 
-export function ShortLeaveRow({ lang, employeeId, leave }: { lang: Lang; employeeId: string; leave: ShortLeave }) {
+interface Props {
+  lang: Lang;
+  employee: Employee;
+  today: string;
+  leave: ShortLeave;
+}
+
+export function ShortLeaveRow({ lang, employee, today, leave }: Props) {
   const t = dict[lang].probation;
+  const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -18,10 +27,17 @@ export function ShortLeaveRow({ lang, employeeId, leave }: { lang: Lang; employe
   async function remove() {
     setBusy(true);
     setFailed(false);
-    const problem = await removeShortLeave(employeeId, leave.id);
+    const problem = await removeShortLeave(employee.id, leave.id);
     setBusy(false);
     if (problem) setFailed(true);
   }
+
+  if (editing)
+    return (
+      <li className="border-t border-line pb-3">
+        <ShortLeaveForm lang={lang} employee={employee} today={today} leave={leave} onClose={() => setEditing(false)} />
+      </li>
+    );
 
   return (
     <li className="border-t border-line py-1">
@@ -30,16 +46,19 @@ export function ShortLeaveRow({ lang, employeeId, leave }: { lang: Lang; employe
           {date} · <strong className="font-semibold">{formatMinutes(leave.minutes, lang)}</strong>
           {leave.reason && <span className="block text-sm text-muted"><bdi>{leave.reason}</bdi></span>}
         </p>
-        <div className="flex flex-wrap gap-2">
+        {employee.mine && <div className="flex flex-wrap gap-2">
           {confirming ? (
             <>
               <Button look="danger" disabled={busy} onClick={remove}>{t.confirmRemove}</Button>
               <Button look="quiet" onClick={() => setConfirming(false)}>{t.cancel}</Button>
             </>
           ) : (
-            <Button look="quiet" aria-label={`${t.shortLeave.remove} ${date}`} onClick={() => setConfirming(true)}>{t.remove}</Button>
+            <>
+              <Button look="quiet" aria-label={`${t.shortLeave.edit} ${date}`} onClick={() => setEditing(true)}>{t.edit}</Button>
+              <Button look="quiet" aria-label={`${t.shortLeave.remove} ${date}`} onClick={() => setConfirming(true)}>{t.remove}</Button>
+            </>
           )}
-        </div>
+        </div>}
       </div>
       <p role="alert" className="font-medium text-danger empty:hidden">{failed ? t.saveError : ""}</p>
     </li>

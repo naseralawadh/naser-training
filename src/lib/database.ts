@@ -2,7 +2,7 @@ import { supabase } from "./supabase";
 import type { Employee, Evaluation, NewEmployee, NewShortLeave, PeriodNo, Profile, SaveProblem, ShortLeave } from "./types";
 
 const CRITERIA = ["quality", "learning", "attendance", "teamwork", "conduct"] as const;
-const EMPLOYEE = "id, name, civil_id, department, start_date";
+const EMPLOYEE = "id, owner_id, name, civil_id, department, start_date";
 const EVALUATION = "employee_id, period, quality, learning, attendance, teamwork, conduct, recommendation, notes, saved_on";
 const SHORT_LEAVE = "id, leave_date, minutes, reason";
 
@@ -20,6 +20,7 @@ interface ShortLeaveRow {
 }
 interface EmployeeRow {
   id: number;
+  owner_id: string;
   name: string;
   civil_id: string;
   department: string;
@@ -37,8 +38,9 @@ const toShortLeave = (row: ShortLeaveRow): ShortLeave => ({
   reason: row.reason ?? "",
 });
 
-const toEmployee = (row: EmployeeRow): Employee => ({
+const toEmployee = (row: EmployeeRow, accountId: string): Employee => ({
   id: String(row.id),
+  mine: row.owner_id === accountId,
   name: both(row.name),
   civilId: row.civil_id,
   department: both(row.department),
@@ -61,15 +63,15 @@ const toEmployee = (row: EmployeeRow): Employee => ({
 const problem = (error: { code?: string } | null): SaveProblem | null =>
   !error ? null : error.code === "23505" ? "duplicate" : "failed";
 
-/** The database returns only the signed-in account's employees. */
-export async function listEmployees(): Promise<Employee[]> {
+/** The database returns only this account's employees, or everyone's when it belongs to a manager. */
+export async function listEmployees(accountId: string): Promise<Employee[]> {
   const { data, error } = await supabase()
     .from("employees")
     .select(`${EMPLOYEE}, evaluations (${EVALUATION}), short_leaves (${SHORT_LEAVE})`)
     .is("hidden_at", null)
     .order("id", { ascending: false });
   if (error) throw new Error(`Database error ${error.code}`);
-  return (data as EmployeeRow[]).map(toEmployee);
+  return (data as EmployeeRow[]).map((row) => toEmployee(row, accountId));
 }
 
 export async function insertEmployee(employee: NewEmployee) {
@@ -78,7 +80,7 @@ export async function insertEmployee(employee: NewEmployee) {
     .insert({ name: employee.name, civil_id: employee.civilId, department: employee.department, start_date: employee.startDate })
     .select(EMPLOYEE)
     .single();
-  return error ? { problem: problem(error), employee: null } : { problem: null, employee: toEmployee(data as EmployeeRow) };
+  return error ? { problem: problem(error), employee: null } : { problem: null, employee: toEmployee(data as EmployeeRow, (data as EmployeeRow).owner_id) };
 }
 
 /** Deleting in the app hides the employee. The record and its reviews stay. */
@@ -112,6 +114,17 @@ export async function insertShortLeave(employeeId: string, leave: NewShortLeave)
   return error ? { problem: problem(error), leave: null } : { problem: null, leave: toShortLeave(data as ShortLeaveRow) };
 }
 
+/** Fails when the row is missing or belongs to another account. */
+export async function updateShortLeave(id: string, leave: NewShortLeave) {
+  const { error } = await supabase()
+    .from("short_leaves")
+    .update({ leave_date: leave.date, minutes: leave.minutes, reason: leave.reason || null })
+    .eq("id", id)
+    .select("id")
+    .single();
+  return problem(error);
+}
+
 /** Unlike employees, a short leave entered by mistake is deleted for good. */
 export async function deleteShortLeave(id: string) {
   const { error } = await supabase().from("short_leaves").delete().eq("id", id);
@@ -123,6 +136,13 @@ export async function getProfile(): Promise<Profile | null> {
   const { data, error } = await supabase().from("profiles").select("name, department, birth_date, phone").maybeSingle();
   if (error) throw new Error(`Database error ${error.code}`);
   return data && { name: data.name, department: data.department, birthDate: data.birth_date, phone: data.phone };
+}
+
+/** The manager's name, or null for every other account. Managers are chosen in Supabase, not here. */
+export async function getManagerName(): Promise<string | null> {
+  const { data, error } = await supabase().from("managers").select("name").maybeSingle();
+  if (error) throw new Error(`Database error ${error.code}`);
+  return data && data.name;
 }
 
 export async function insertProfile(profile: Profile) {
