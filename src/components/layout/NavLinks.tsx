@@ -11,7 +11,6 @@ const pages = [
   { key: "probation", path: "/probation" },
   { key: "advisor", path: "/advisor" },
   { key: "onboarding", path: "/onboarding" },
-  { key: "sources", path: "/sources" },
   { key: "myLeaves", path: "/my-leaves" },
   { key: "profile", path: "/profile" },
 ] as const;
