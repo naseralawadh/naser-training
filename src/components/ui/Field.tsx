@@ -8,7 +8,7 @@ interface Props extends ComponentProps<"input"> {
 }
 
 export const inputLook =
-  "min-h-11 w-full min-w-0 rounded-lg border border-[#7d9199] bg-white px-3 py-2 text-ink placeholder:text-muted";
+  "min-h-11 w-full min-w-0 rounded-lg border border-field bg-white px-3 py-2 text-ink placeholder:text-muted";
 
 export function Field({ id, label, hint, error, ...props }: Props) {
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");

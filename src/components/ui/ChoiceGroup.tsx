@@ -16,7 +16,7 @@ export function ChoiceGroup<T extends string>({ name, label, options, value, onC
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-[#7d9199] bg-white px-3 py-1.5 has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold"
+            className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-field bg-white px-3 py-1.5 has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
           >
             <input
               type="radio"

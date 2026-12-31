@@ -47,7 +47,7 @@ export function PhotoCard({ lang, name }: { lang: Lang; name: string }) {
         <div className="min-w-0 flex-1 basis-56">
           <p id="photo-hint" className="text-muted">{t.hint}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <label className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:bg-brand-dark has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold ${busy ? "opacity-50" : ""}`}>
+            <label className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:bg-brand-dark has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${busy ? "opacity-50" : ""}`}>
               <input type="file" accept="image/*" aria-describedby="photo-hint" disabled={busy} onChange={choose} className="sr-only" />
               {busy ? dict[lang].account.working : photo ? t.change : t.add}
             </label>

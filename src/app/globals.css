@@ -4,17 +4,21 @@
   --font-sans: var(--font-plex), "Segoe UI", Tahoma, sans-serif;
 }
 
+/* Navy, blue and beige are taken from the Civil Service Commission's website and logo (csc.gov.kw). */
 @theme {
-  --color-paper: #f2f5f6;
-  --color-ink: #10262e;
-  --color-muted: #51656d;
-  --color-line: #d3dde0;
-  --color-brand: #0b5563;
-  --color-brand-dark: #083c47;
-  --color-brand-soft: #e0eef0;
-  --color-gold: #e2a72e;
-  --color-gold-soft: #fbf0d6;
-  --color-gold-ink: #6f4c04;
+  --color-paper: #f3f6f9;
+  --color-ink: #2e3740;
+  --color-muted: #56616b;
+  --color-line: #d3dce5;
+  --color-brand: #165698;
+  --color-brand-dark: #002d4e;
+  --color-brand-soft: #e4eef7;
+  --color-gold: #c6ae86;
+  --color-gold-soft: #f6f0e5;
+  --color-gold-ink: #5f4a20;
+  --color-field: #7b8791;
+  --color-gold-light: #d6c4a4;
+  --color-focus: #2d83be;
   --color-ok: #1d6b45;
   --color-ok-soft: #dff1e7;
   --color-danger: #a32a22;
@@ -32,7 +36,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-gold);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
